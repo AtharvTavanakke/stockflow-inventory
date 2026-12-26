@@ -8,8 +8,8 @@ services:
     runtime: node
     plan: free
     rootDir: backend
-    buildCommand: npm install && cp prisma/schema.postgres.prisma prisma/schema.prisma && npx prisma generate && npx prisma db push && npm run build
-    startCommand: npm start
+    buildCommand: npm install --include=dev && cp prisma/schema.postgres.prisma prisma/schema.prisma && npx prisma generate && npm run build
+    startCommand: npx prisma db push && npm start
     envVars:
       - key: NODE_ENV
         value: production
