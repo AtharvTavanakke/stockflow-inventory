@@ -1,0 +1,173 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id           String            @id @default(cuid())
+  name         String
+  email        String            @unique
+  passwordHash String
+  role         String            @default("CASHIER") // ADMIN | STOREKEEPER | PURCHASE_STAFF | CASHIER
+  active       Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  purchases    Purchase[]
+  sales        Sale[]
+  adjustments  StockAdjustment[]
+  movements    StockMovement[]
+}
+
+model Category {
+  id          String    @id @default(cuid())
+  name        String    @unique
+  description String?
+  createdAt   DateTime  @default(now())
+  products    Product[]
+}
+
+model Unit {
+  id           String    @id @default(cuid())
+  name         String    @unique
+  abbreviation String
+  createdAt    DateTime  @default(now())
+  products     Product[]
+}
+
+model Supplier {
+  id          String     @id @default(cuid())
+  name        String
+  contactName String?
+  email       String?
+  phone       String?
+  address     String?
+  active      Boolean    @default(true)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+  purchases   Purchase[]
+}
+
+model Product {
+  id           String            @id @default(cuid())
+  sku          String            @unique
+  barcode      String?           @unique
+  name         String
+  categoryId   String
+  unitId       String
+  unitPrice    Float
+  costPrice    Float             @default(0)
+  reorderLevel Int               @default(10)
+  openingStock Int               @default(0)
+  currentStock Int               @default(0)
+  active       Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+
+  category      Category          @relation(fields: [categoryId], references: [id])
+  unit          Unit              @relation(fields: [unitId], references: [id])
+  purchaseItems PurchaseItem[]
+  saleItems     SaleItem[]
+  adjustments   StockAdjustment[]
+  movements     StockMovement[]
+}
+
+model Purchase {
+  id          String         @id @default(cuid())
+  referenceNo String         @unique
+  supplierId  String
+  status      String         @default("PENDING") // PENDING | RECEIVED | CANCELLED
+  totalAmount Float          @default(0)
+  notes       String?
+  userId      String
+  orderedAt   DateTime       @default(now())
+  receivedAt  DateTime?
+  createdAt   DateTime       @default(now())
+  updatedAt   DateTime       @updatedAt
+
+  supplier Supplier       @relation(fields: [supplierId], references: [id])
+  user     User           @relation(fields: [userId], references: [id])
+  items    PurchaseItem[]
+}
+
+model PurchaseItem {
+  id         String @id @default(cuid())
+  purchaseId String
+  productId  String
+  quantity   Int
+  unitCost   Float
+  lineTotal  Float
+
+  purchase Purchase @relation(fields: [purchaseId], references: [id], onDelete: Cascade)
+  product  Product  @relation(fields: [productId], references: [id])
+}
+
+model Sale {
+  id           String     @id @default(cuid())
+  referenceNo  String     @unique
+  customerName String?
+  totalAmount  Float      @default(0)
+  status       String     @default("COMPLETED") // COMPLETED | RETURNED
+  notes        String?
+  userId       String
+  soldAt       DateTime   @default(now())
+  createdAt    DateTime   @default(now())
+
+  user  User       @relation(fields: [userId], references: [id])
+  items SaleItem[]
+}
+
+model SaleItem {
+  id        String @id @default(cuid())
+  saleId    String
+  productId String
+  quantity  Int
+  unitPrice Float
+  lineTotal Float
+
+  sale    Sale    @relation(fields: [saleId], references: [id], onDelete: Cascade)
+  product Product @relation(fields: [productId], references: [id])
+}
+
+model StockAdjustment {
+  id             String   @id @default(cuid())
+  productId      String
+  quantityChange Int
+  type           String   // ADJUSTMENT | SALE_RETURN | PURCHASE_RETURN
+  reason         String
+  referenceNo    String?
+  userId         String
+  createdAt      DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+}
+
+model StockMovement {
+  id            String   @id @default(cuid())
+  productId     String
+  type          String   // OPENING | PURCHASE | SALE | RETURN | ADJUSTMENT
+  quantity      Int      // signed: positive = stock in, negative = stock out
+  balanceAfter  Int
+  reason        String
+  referenceType String?  // PRODUCT | PURCHASE | SALE | ADJUSTMENT
+  referenceId   String?
+  userId        String
+  createdAt     DateTime @default(now())
+
+  product Product @relation(fields: [productId], references: [id])
+  user    User    @relation(fields: [userId], references: [id])
+
+  @@index([productId, createdAt])
+}
+
+model ShopSettings {
+  id           String   @id @default("default")
+  shopName     String   @default("StockFlow Retail Store")
+  currency     String   @default("USD")
+  lowStockNote String   @default("Review reorder suggestions daily")
+  updatedAt    DateTime @updatedAt
+}
