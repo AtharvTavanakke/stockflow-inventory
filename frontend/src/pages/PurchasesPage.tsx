@@ -3,6 +3,7 @@ import { Plus, CheckCircle, Trash2 } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { StatusBadge } from '../components/StatusBadge';
+import { useCurrency } from '../lib/currency';
 
 interface Purchase {
   id: string;
@@ -39,6 +40,7 @@ interface Product {
 
 export function PurchasesPage() {
   const { showToast } = useToast();
+  const { formatMoney } = useCurrency();
   const [purchases, setPurchases] = useState<Purchase[]>([]);
   const [suppliers, setSuppliers] = useState<Supplier[]>([]);
   const [products, setProducts] = useState<Product[]>([]);
@@ -168,7 +170,7 @@ export function PurchasesPage() {
                     <td className="px-4 py-3 text-xs text-slate-600">
                       {po.items.map((i) => `${i.product.name} (${i.quantity} ${i.product.unit.abbreviation})`).join(', ')}
                     </td>
-                    <td className="px-4 py-3 font-semibold">${po.totalAmount.toFixed(2)}</td>
+                    <td className="px-4 py-3 font-semibold tabular-nums">{formatMoney(po.totalAmount)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={po.status} />
                     </td>
@@ -297,8 +299,8 @@ export function PurchasesPage() {
               </label>
 
               <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
-                <div className="text-sm font-bold text-slate-900">
-                  Total: ${totalPreview.toFixed(2)}
+                <div className="text-sm font-bold text-[#17263B] tabular-nums">
+                  Total: {formatMoney(totalPreview)}
                 </div>
                 <div className="flex gap-2">
                   <button

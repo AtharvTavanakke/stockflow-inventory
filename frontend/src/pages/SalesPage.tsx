@@ -3,6 +3,7 @@ import { ShoppingCart, Plus, Trash2, AlertCircle } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useToast } from '../components/Toast';
 import { StatusBadge } from '../components/StatusBadge';
+import { useCurrency } from '../lib/currency';
 
 interface Product {
   id: string;
@@ -33,6 +34,7 @@ interface Sale {
 
 export function SalesPage() {
   const { showToast } = useToast();
+  const { formatMoney } = useCurrency();
   const [products, setProducts] = useState<Product[]>([]);
   const [sales, setSales] = useState<Sale[]>([]);
   const [customerName, setCustomerName] = useState('Walk-in Customer');
@@ -160,7 +162,7 @@ export function SalesPage() {
               >
                 {products.map((p) => (
                   <option key={p.id} value={p.id}>
-                    {p.sku} — {p.name} (Stock: {p.currentStock} {p.unit.abbreviation}, ${p.unitPrice.toFixed(2)})
+                    {p.sku} — {p.name} (Stock: {p.currentStock} {p.unit.abbreviation}, {formatMoney(p.unitPrice)})
                   </option>
                 ))}
               </select>
@@ -210,12 +212,12 @@ export function SalesPage() {
                     <div>
                       <div className="font-medium text-slate-900">{c.product.name}</div>
                       <div className="text-xs text-slate-500">
-                        {c.quantity} × ${c.product.unitPrice.toFixed(2)}
+                        {c.quantity} × {formatMoney(c.product.unitPrice)}
                       </div>
                     </div>
                     <div className="flex items-center gap-3">
-                      <span className="font-semibold">
-                        ${(c.quantity * c.product.unitPrice).toFixed(2)}
+                      <span className="font-semibold tabular-nums">
+                        {formatMoney(c.quantity * c.product.unitPrice)}
                       </span>
                       <button
                         type="button"
@@ -234,12 +236,12 @@ export function SalesPage() {
           <div className="pt-3 border-t border-slate-200 flex items-center justify-between">
             <div>
               <div className="text-xs text-slate-500">Total Amount</div>
-              <div className="text-xl font-bold text-slate-900">${cartTotal.toFixed(2)}</div>
+              <div className="text-xl font-bold text-[#17263B] tabular-nums">{formatMoney(cartTotal)}</div>
             </div>
             <button
               type="submit"
               disabled={submitting || cart.length === 0}
-              className="px-5 py-2.5 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700 disabled:opacity-50"
+              className="px-5 py-2.5 rounded-[10px] bg-[#101C2C] text-white text-sm font-semibold hover:bg-[#17263B] border border-[#C6A56B]/40 disabled:opacity-50"
             >
               {submitting ? 'Processing...' : 'Complete Sale'}
             </button>
@@ -274,7 +276,7 @@ export function SalesPage() {
                       <td className="px-4 py-3 text-xs text-slate-600">
                         {s.items.map((i) => `${i.product.name} (×${i.quantity})`).join(', ')}
                       </td>
-                      <td className="px-4 py-3 font-semibold">${s.totalAmount.toFixed(2)}</td>
+                      <td className="px-4 py-3 font-semibold tabular-nums">{formatMoney(s.totalAmount)}</td>
                       <td className="px-4 py-3">
                         <StatusBadge status={s.status} />
                       </td>

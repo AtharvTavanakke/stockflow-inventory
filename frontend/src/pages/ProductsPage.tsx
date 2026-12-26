@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { Plus, Search, Pencil, Power } from 'lucide-react';
+import { Link, useNavigate, useSearchParams } from 'react-router-dom';
+import { Plus, Search, Pencil, Power, TrendingUp } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useAuth } from '../lib/auth';
+import { useCurrency } from '../lib/currency';
 import { useToast } from '../components/Toast';
 import { StatusBadge } from '../components/StatusBadge';
 import { ConfirmDialog } from '../components/ConfirmDialog';
@@ -36,16 +38,27 @@ interface Product {
 
 export function ProductsPage() {
   const { hasRole } = useAuth();
+  const { formatMoney } = useCurrency();
   const { showToast } = useToast();
+  const navigate = useNavigate();
+  const [searchParams, setSearchParams] = useSearchParams();
   const canEdit = hasRole('ADMIN', 'STOREKEEPER');
 
   const [products, setProducts] = useState<Product[]>([]);
   const [categories, setCategories] = useState<Category[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [categoryFilter, setCategoryFilter] = useState('');
-  const [statusFilter, setStatusFilter] = useState('');
+
+  const search = searchParams.get('search') || '';
+  const categoryFilter = searchParams.get('categoryId') || '';
+  const statusFilter = searchParams.get('status') || '';
+
+  const updateFilter = (key: string, value: string) => {
+    const next = new URLSearchParams(searchParams);
+    if (value) next.set(key, value);
+    else next.delete(key);
+    setSearchParams(next, { replace: true });
+  };
 
   const [modalOpen, setModalOpen] = useState(false);
   const [editing, setEditing] = useState<Product | null>(null);
@@ -161,9 +174,7 @@ export function ProductsPage() {
     if (!toggleTarget) return;
     try {
       await apiFetch(`/products/${toggleTarget.id}/toggle`, { method: 'PATCH' });
-      showToast(
-        toggleTarget.active ? 'Product deactivated' : 'Product reactivated'
-      );
+      showToast(toggleTarget.active ? 'Product deactivated' : 'Product reactivated');
       setToggleTarget(null);
       loadData();
     } catch (err) {
@@ -182,36 +193,40 @@ export function ProductsPage() {
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Products</h1>
-          <p className="text-sm text-slate-500">Manage SKUs, pricing, reorder thresholds, and stock</p>
+          <h1 className="font-heading text-2xl sm:text-[30px] font-bold text-[#17263B] tracking-tight">
+            Products Catalogue
+          </h1>
+          <p className="text-sm text-[#697586]">
+            Click any product to open its individual stock trend graph & movement history
+          </p>
         </div>
         {canEdit && (
           <button
             onClick={openCreate}
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#101C2C] text-white text-sm font-semibold hover:bg-[#17263B] border border-[#C6A56B]/40"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 text-[#C6A56B]" />
             Add Product
           </button>
         )}
       </div>
 
       {/* Filters */}
-      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-2xl border border-slate-200">
+      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 bg-white p-4 rounded-[12px] border border-[#E5E1D8]">
         <div className="relative">
-          <Search className="w-4 h-4 text-slate-400 absolute left-3 top-3" />
+          <Search className="w-4 h-4 text-[#98A2B3] absolute left-3 top-3" />
           <input
             type="text"
             value={search}
-            onChange={(e) => setSearch(e.target.value)}
+            onChange={(e) => updateFilter('search', e.target.value)}
             placeholder="Search SKU, name, barcode..."
-            className="w-full pl-9 pr-3 py-2 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+            className="w-full pl-9 pr-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm focus:outline-none focus:border-[#C6A56B]"
           />
         </div>
         <select
           value={categoryFilter}
-          onChange={(e) => setCategoryFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+          onChange={(e) => updateFilter('categoryId', e.target.value)}
+          className="px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm bg-white focus:outline-none focus:border-[#C6A56B]"
         >
           <option value="">All Categories</option>
           {categories.map((c) => (
@@ -220,8 +235,8 @@ export function ProductsPage() {
         </select>
         <select
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value)}
-          className="px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+          onChange={(e) => updateFilter('status', e.target.value)}
+          className="px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm bg-white focus:outline-none focus:border-[#C6A56B]"
         >
           <option value="">All Statuses</option>
           <option value="OK">Healthy Stock</option>
@@ -232,17 +247,25 @@ export function ProductsPage() {
       </div>
 
       {/* Table */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <div className="bg-white rounded-[12px] border border-[#E5E1D8] shadow-xs overflow-hidden">
         {loading ? (
-          <div className="p-8 text-center text-sm text-slate-500">Loading products...</div>
+          <div className="p-8 text-center text-sm text-[#697586]">Loading products...</div>
         ) : products.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">
-            No products match your filters.
+          <div className="p-8 text-center text-sm text-[#697586]">
+            No products match your filters.{' '}
+            {(search || categoryFilter || statusFilter) && (
+              <button
+                onClick={() => setSearchParams({})}
+                className="text-[#4776A8] font-semibold hover:underline ml-1"
+              >
+                Clear filters
+              </button>
+            )}
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+              <thead className="bg-[#FAF8F2] text-[#697586] text-[11px] uppercase tracking-wider border-b border-[#E5E1D8]">
                 <tr>
                   <th className="px-4 py-3">SKU</th>
                   <th className="px-4 py-3">Product</th>
@@ -251,44 +274,60 @@ export function ProductsPage() {
                   <th className="px-4 py-3">Stock</th>
                   <th className="px-4 py-3">Reorder</th>
                   <th className="px-4 py-3">Status</th>
-                  {canEdit && <th className="px-4 py-3 text-right">Actions</th>}
+                  <th className="px-4 py-3 text-right">Actions</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E5E1D8]">
                 {products.map((p) => (
-                  <tr key={p.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold text-slate-700">{p.sku}</td>
+                  <tr
+                    key={p.id}
+                    onClick={() => navigate(`/products/${p.id}`)}
+                    className="hover:bg-[#FAF8F2] cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#17263B]">{p.sku}</td>
                     <td className="px-4 py-3">
-                      <div className="font-medium text-slate-900">{p.name}</div>
-                      {p.barcode && <div className="text-xs text-slate-400">#{p.barcode}</div>}
+                      <div className="font-semibold text-[#17263B]">{p.name}</div>
+                      {p.barcode && <div className="text-xs text-[#98A2B3]">#{p.barcode}</div>}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">{p.category.name}</td>
-                    <td className="px-4 py-3 font-medium">${p.unitPrice.toFixed(2)}</td>
-                    <td className="px-4 py-3 font-semibold text-slate-900">
+                    <td className="px-4 py-3 text-[#697586]">{p.category.name}</td>
+                    <td className="px-4 py-3 font-medium tabular-nums">{formatMoney(p.unitPrice)}</td>
+                    <td className="px-4 py-3 font-semibold text-[#17263B] tabular-nums">
                       {p.currentStock} {p.unit.abbreviation}
                     </td>
-                    <td className="px-4 py-3 text-slate-500">{p.reorderLevel}</td>
+                    <td className="px-4 py-3 text-[#697586] tabular-nums">{p.reorderLevel}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={getStockStatus(p)} />
                     </td>
-                    {canEdit && (
-                      <td className="px-4 py-3 text-right space-x-1 whitespace-nowrap">
-                        <button
-                          onClick={() => openEdit(p)}
-                          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
-                          title="Edit product"
-                        >
-                          <Pencil className="w-4 h-4" />
-                        </button>
-                        <button
-                          onClick={() => setToggleTarget(p)}
-                          className="p-1.5 rounded-lg text-slate-600 hover:bg-slate-100"
-                          title={p.active ? 'Deactivate' : 'Activate'}
-                        >
-                          <Power className="w-4 h-4" />
-                        </button>
-                      </td>
-                    )}
+                    <td
+                      className="px-4 py-3 text-right space-x-1 whitespace-nowrap"
+                      onClick={(e) => e.stopPropagation()}
+                    >
+                      <Link
+                        to={`/products/${p.id}`}
+                        className="inline-flex p-1.5 rounded-lg text-[#4776A8] hover:bg-[#FAF8F2]"
+                        title="View trend graph"
+                      >
+                        <TrendingUp className="w-4 h-4" />
+                      </Link>
+                      {canEdit && (
+                        <>
+                          <button
+                            onClick={() => openEdit(p)}
+                            className="p-1.5 rounded-lg text-[#697586] hover:bg-[#FAF8F2] hover:text-[#17263B]"
+                            title="Edit product"
+                          >
+                            <Pencil className="w-4 h-4" />
+                          </button>
+                          <button
+                            onClick={() => setToggleTarget(p)}
+                            className="p-1.5 rounded-lg text-[#697586] hover:bg-[#FAF8F2] hover:text-[#17263B]"
+                            title={p.active ? 'Deactivate' : 'Activate'}
+                          >
+                            <Power className="w-4 h-4" />
+                          </button>
+                        </>
+                      )}
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -299,52 +338,52 @@ export function ProductsPage() {
 
       {/* Add/Edit Modal */}
       {modalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-slate-900/50 p-4">
-          <div className="bg-white rounded-2xl shadow-xl max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
-            <h2 className="text-lg font-bold text-slate-900 mb-4">
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#101C2C]/60 p-4">
+          <div className="bg-white rounded-[14px] shadow-2xl border border-[#E5E1D8] max-w-lg w-full p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="font-heading text-lg font-bold text-[#17263B] mb-4">
               {editing ? 'Edit Product' : 'Add New Product'}
             </h2>
             <form onSubmit={handleSave} className="space-y-3">
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">SKU *</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">SKU *</label>
                   <input
                     required
                     value={form.sku}
                     onChange={(e) => setForm({ ...form, sku: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                     placeholder="GRO-105"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Barcode</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Barcode</label>
                   <input
                     value={form.barcode}
                     onChange={(e) => setForm({ ...form, barcode: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                     placeholder="Optional"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-medium text-slate-700 mb-1">Product Name *</label>
+                <label className="block text-xs font-medium text-[#697586] mb-1">Product Name *</label>
                 <input
                   required
                   value={form.name}
                   onChange={(e) => setForm({ ...form, name: e.target.value })}
-                  className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                  className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Category *</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Category *</label>
                   <select
                     required
                     value={form.categoryId}
                     onChange={(e) => setForm({ ...form, categoryId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm bg-white"
                   >
                     {categories.map((c) => (
                       <option key={c.id} value={c.id}>{c.name}</option>
@@ -352,12 +391,12 @@ export function ProductsPage() {
                   </select>
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Unit *</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Unit *</label>
                   <select
                     required
                     value={form.unitId}
                     onChange={(e) => setForm({ ...form, unitId: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm bg-white"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm bg-white"
                   >
                     {units.map((u) => (
                       <option key={u.id} value={u.id}>{u.name} ({u.abbreviation})</option>
@@ -368,7 +407,7 @@ export function ProductsPage() {
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Unit Price ($) *</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Unit Price (USD) *</label>
                   <input
                     type="number"
                     step="0.01"
@@ -376,44 +415,44 @@ export function ProductsPage() {
                     required
                     value={form.unitPrice}
                     onChange={(e) => setForm({ ...form, unitPrice: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Cost Price ($)</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Cost Price (USD)</label>
                   <input
                     type="number"
                     step="0.01"
                     min="0"
                     value={form.costPrice}
                     onChange={(e) => setForm({ ...form, costPrice: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                   />
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-xs font-medium text-slate-700 mb-1">Reorder Level *</label>
+                  <label className="block text-xs font-medium text-[#697586] mb-1">Reorder Level *</label>
                   <input
                     type="number"
                     min="0"
                     required
                     value={form.reorderLevel}
                     onChange={(e) => setForm({ ...form, reorderLevel: e.target.value })}
-                    className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                    className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                   />
                 </div>
                 {!editing && (
                   <div>
-                    <label className="block text-xs font-medium text-slate-700 mb-1">Opening Stock *</label>
+                    <label className="block text-xs font-medium text-[#697586] mb-1">Opening Stock *</label>
                     <input
                       type="number"
                       min="0"
                       required
                       value={form.openingStock}
                       onChange={(e) => setForm({ ...form, openingStock: e.target.value })}
-                      className="w-full px-3 py-2 rounded-xl border border-slate-300 text-sm"
+                      className="w-full px-3 py-2 rounded-[8px] border border-[#E5E1D8] text-sm"
                     />
                   </div>
                 )}
@@ -423,13 +462,13 @@ export function ProductsPage() {
                 <button
                   type="button"
                   onClick={() => setModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-slate-300 text-sm font-medium text-slate-700"
+                  className="px-4 py-2 rounded-[8px] border border-[#E5E1D8] text-sm font-medium text-[#697586]"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+                  className="px-4 py-2 rounded-[8px] bg-[#101C2C] text-white text-sm font-semibold hover:bg-[#17263B]"
                 >
                   Save Product
                 </button>

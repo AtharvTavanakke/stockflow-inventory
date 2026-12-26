@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Sparkles, Send, Bot, Cpu } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { useToast } from '../components/Toast';
@@ -31,6 +32,7 @@ const SAMPLE_QUESTIONS = [
 
 export function AiHelperPage() {
   const { showToast } = useToast();
+  const navigate = useNavigate();
   const [question, setQuestion] = useState('Suggest reorder quantities');
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<AiResponse | null>(null);
@@ -157,7 +159,11 @@ export function AiHelperPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {result.suggestions.map((s) => (
-                  <tr key={s.productId}>
+                  <tr
+                    key={s.productId}
+                    onClick={() => navigate(`/products/${s.productId}`)}
+                    className="hover:bg-[#FAF8F2] cursor-pointer transition-colors"
+                  >
                     <td className="px-4 py-3 font-mono text-xs font-semibold">{s.sku}</td>
                     <td className="px-4 py-3 font-medium text-slate-900">{s.name}</td>
                     <td className="px-4 py-3">

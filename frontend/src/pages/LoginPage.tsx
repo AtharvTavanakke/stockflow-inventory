@@ -33,27 +33,29 @@ export function LoginPage() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-slate-100 via-blue-50/40 to-slate-100 p-4">
-      <div className="w-full max-w-md bg-white rounded-2xl shadow-xl border border-slate-200 p-6 sm:p-8">
+    <div className="min-h-screen flex items-center justify-center bg-[#101C2C] p-4">
+      <div className="w-full max-w-md bg-[#FAF8F2] rounded-[14px] shadow-2xl border border-[#C6A56B]/40 p-6 sm:p-8">
         <div className="flex flex-col items-center text-center mb-6">
-          <div className="p-3 rounded-2xl bg-blue-600 text-white mb-3 shadow-md shadow-blue-600/20">
+          <div className="p-3 rounded-[12px] bg-[#101C2C] border border-[#C6A56B]/50 text-[#C6A56B] mb-3 shadow-md">
             <Boxes className="w-7 h-7" />
           </div>
-          <h1 className="text-2xl font-bold text-slate-900">StockFlow</h1>
-          <p className="text-sm text-slate-500 mt-1">
-            Shop Stock & Inventory Management
+          <h1 className="font-heading text-3xl font-bold text-[#17263B] tracking-tight">
+            StockFlow
+          </h1>
+          <p className="text-xs uppercase tracking-[0.14em] text-[#697586] mt-1">
+            Executive Inventory & POS Command Center
           </p>
         </div>
 
         {error && (
-          <div className="mb-4 p-3 rounded-xl bg-rose-50 border border-rose-200 text-rose-700 text-sm">
+          <div className="mb-4 p-3 rounded-[10px] bg-[#D9534F]/10 border border-[#D9534F]/30 text-[#B83B37] text-sm">
             {error}
           </div>
         )}
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
-            <label htmlFor="email" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="email" className="block text-xs font-semibold uppercase tracking-wider text-[#697586] mb-1.5">
               Email address
             </label>
             <input
@@ -62,13 +64,13 @@ export function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#E5E1D8] text-sm text-[#17263B] focus:outline-none focus:border-[#C6A56B]"
               placeholder="you@stockflow.demo"
             />
           </div>
 
           <div>
-            <label htmlFor="password" className="block text-sm font-medium text-slate-700 mb-1">
+            <label htmlFor="password" className="block text-xs font-semibold uppercase tracking-wider text-[#697586] mb-1.5">
               Password
             </label>
             <input
@@ -77,7 +79,7 @@ export function LoginPage() {
               required
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="w-full px-3.5 py-2.5 rounded-xl border border-slate-300 text-sm focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="w-full px-3.5 py-2.5 rounded-[10px] bg-white border border-[#E5E1D8] text-sm text-[#17263B] focus:outline-none focus:border-[#C6A56B]"
               placeholder="Enter password"
             />
           </div>
@@ -85,16 +87,16 @@ export function LoginPage() {
           <button
             type="submit"
             disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-blue-600 text-white font-semibold text-sm hover:bg-blue-700 disabled:opacity-60 transition-colors"
+            className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-[10px] bg-[#101C2C] text-white font-semibold text-sm hover:bg-[#17263B] border border-[#C6A56B]/40 disabled:opacity-60 transition-colors"
           >
-            <LogIn className="w-4 h-4" />
+            <LogIn className="w-4 h-4 text-[#C6A56B]" />
             {loading ? 'Signing in...' : 'Sign In'}
           </button>
         </form>
 
-        <div className="mt-6 pt-5 border-t border-slate-200">
-          <div className="flex items-center gap-1.5 text-xs font-semibold text-slate-500 uppercase tracking-wider mb-3">
-            <ShieldCheck className="w-4 h-4 text-blue-600" />
+        <div className="mt-6 pt-5 border-t border-[#E5E1D8]">
+          <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#697586] uppercase tracking-[0.1em] mb-3">
+            <ShieldCheck className="w-4 h-4 text-[#C6A56B]" />
             Demo Role Quick-Fill
           </div>
           <div className="grid grid-cols-2 gap-2">
@@ -107,10 +109,10 @@ export function LoginPage() {
                   setPassword('DemoUser@2026');
                   setError('');
                 }}
-                className="text-left p-2.5 rounded-xl border border-slate-200 hover:border-blue-400 hover:bg-blue-50/50 transition-colors"
+                className="text-left p-2.5 rounded-[10px] bg-white border border-[#E5E1D8] hover:border-[#C6A56B] hover:bg-[#FAF8F2] transition-colors"
               >
-                <div className="text-xs font-semibold text-slate-900">{acc.label}</div>
-                <div className="text-[11px] text-slate-500">{acc.role}</div>
+                <div className="text-xs font-semibold text-[#17263B]">{acc.label}</div>
+                <div className="text-[11px] text-[#697586]">{acc.role}</div>
               </button>
             ))}
           </div>

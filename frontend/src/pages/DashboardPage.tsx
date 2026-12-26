@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import {
   Package,
   DollarSign,
@@ -8,6 +8,7 @@ import {
   TrendingUp,
   ShoppingCart,
   Sparkles,
+  ArrowUpRight,
 } from 'lucide-react';
 import {
   ResponsiveContainer,
@@ -23,6 +24,7 @@ import {
 import { apiFetch } from '../lib/api';
 import { StatusBadge } from '../components/StatusBadge';
 import { useAuth } from '../lib/auth';
+import { useCurrency } from '../lib/currency';
 
 interface DashboardData {
   kpis: {
@@ -33,22 +35,25 @@ interface DashboardData {
     todaySalesTotal: number;
     todaySalesCount: number;
   };
-  stockByCategory: { category: string; value: number; units: number }[];
+  stockByCategory: { categoryId: string; category: string; value: number; units: number }[];
   salesTrend: { date: string; total: number }[];
   recentMovements: {
     id: string;
+    productId: string;
     type: string;
     quantity: number;
     balanceAfter: number;
     reason: string;
     createdAt: string;
-    product: { sku: string; name: string; unit: { abbreviation: string } };
+    product: { id: string; sku: string; name: string; unit: { abbreviation: string } };
     user: { name: string };
   }[];
 }
 
 export function DashboardPage() {
   const { hasRole } = useAuth();
+  const { formatMoney, convertAmount, currency } = useCurrency();
+  const navigate = useNavigate();
   const [data, setData] = useState<DashboardData | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
@@ -63,10 +68,10 @@ export function DashboardPage() {
   if (loading) {
     return (
       <div className="space-y-4 animate-pulse">
-        <div className="h-8 w-48 bg-slate-200 rounded-lg" />
+        <div className="h-8 w-56 bg-[#EEEAE0] rounded-lg" />
         <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
           {[1, 2, 3, 4, 5].map((i) => (
-            <div key={i} className="h-28 bg-slate-200 rounded-2xl" />
+            <div key={i} className="h-28 bg-[#EEEAE0] rounded-[12px]" />
           ))}
         </div>
       </div>
@@ -75,131 +80,198 @@ export function DashboardPage() {
 
   if (error || !data) {
     return (
-      <div className="p-4 rounded-xl bg-rose-50 border border-rose-200 text-rose-700">
+      <div className="p-4 rounded-[12px] bg-[#D9534F]/10 border border-[#D9534F]/30 text-[#B83B37]">
         {error || 'Failed to load dashboard'}
       </div>
     );
   }
 
+  const canViewReports = hasRole('ADMIN', 'STOREKEEPER', 'PURCHASE_STAFF');
+  const canRecordSale = hasRole('ADMIN', 'STOREKEEPER', 'CASHIER');
+
   const kpis = [
     {
       label: 'Active Products',
       value: data.kpis.totalProducts,
+      to: '/products',
+      hint: 'View full catalogue',
       icon: Package,
-      color: 'bg-blue-50 text-blue-600',
+      accent: 'border-t-[#17263B]',
+      iconBg: 'bg-[#17263B]/8 text-[#17263B]',
     },
     {
       label: 'Total Stock Value',
-      value: `$${data.kpis.totalStockValue.toLocaleString('en-US', { minimumFractionDigits: 2 })}`,
+      value: formatMoney(data.kpis.totalStockValue),
+      to: canViewReports ? '/reports' : '/products',
+      hint: canViewReports ? 'Open valuation report' : 'View products',
       icon: DollarSign,
-      color: 'bg-emerald-50 text-emerald-600',
+      accent: 'border-t-[#C6A56B]',
+      iconBg: 'bg-[#C6A56B]/15 text-[#8A6D38]',
     },
     {
       label: 'Low Stock Items',
       value: data.kpis.lowStockCount,
+      to: '/products?status=LOW',
+      hint: 'Inspect low-stock SKUs',
       icon: AlertTriangle,
-      color: 'bg-amber-50 text-amber-600',
+      accent: 'border-t-[#D99A35]',
+      iconBg: 'bg-[#D99A35]/12 text-[#A87219]',
     },
     {
       label: 'Out of Stock',
       value: data.kpis.outOfStockCount,
+      to: '/products?status=OUT',
+      hint: 'Show out-of-stock SKUs',
       icon: XCircle,
-      color: 'bg-rose-50 text-rose-600',
+      accent: 'border-t-[#D9534F]',
+      iconBg: 'bg-[#D9534F]/12 text-[#B83B37]',
     },
     {
       label: "Today's Sales",
-      value: `$${data.kpis.todaySalesTotal.toFixed(2)}`,
+      value: formatMoney(data.kpis.todaySalesTotal),
       sub: `${data.kpis.todaySalesCount} order(s)`,
+      to: canRecordSale ? '/sales' : '/products',
+      hint: canRecordSale ? 'Open Sales / POS' : 'View catalogue',
       icon: TrendingUp,
-      color: 'bg-indigo-50 text-indigo-600',
+      accent: 'border-t-[#23866B]',
+      iconBg: 'bg-[#23866B]/12 text-[#23866B]',
     },
   ];
+
+  const categoryChartData = data.stockByCategory.map((c) => ({
+    ...c,
+    displayValue: Number(convertAmount(c.value).toFixed(2)),
+  }));
+
+  const salesChartData = data.salesTrend.map((s) => ({
+    ...s,
+    displayTotal: Number(convertAmount(s.total).toFixed(2)),
+  }));
 
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h1 className="text-2xl font-bold text-slate-900">Dashboard</h1>
-          <p className="text-sm text-slate-500">Real-time inventory health & sales overview</p>
+          <h1 className="font-heading text-2xl sm:text-[30px] font-bold text-[#17263B] tracking-tight">
+            Executive Dashboard
+          </h1>
+          <p className="text-sm text-[#697586]">
+            Click any metric, category bar, or movement row to drill down
+          </p>
         </div>
         <div className="flex flex-wrap gap-2">
-          {hasRole('ADMIN', 'STOREKEEPER', 'CASHIER') && (
+          {canRecordSale && (
             <Link
               to="/sales"
-              className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-blue-600 text-white text-sm font-semibold hover:bg-blue-700"
+              className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-[#101C2C] text-white text-sm font-semibold hover:bg-[#17263B] border border-[#C6A56B]/40 transition-colors"
             >
-              <ShoppingCart className="w-4 h-4" />
+              <ShoppingCart className="w-4 h-4 text-[#C6A56B]" />
               Record Sale
             </Link>
           )}
           <Link
             to="/ai"
-            className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-white border border-slate-300 text-slate-700 text-sm font-semibold hover:bg-slate-50"
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-[10px] bg-white border border-[#E5E1D8] text-[#17263B] text-sm font-semibold hover:border-[#C6A56B] transition-colors"
           >
-            <Sparkles className="w-4 h-4 text-blue-600" />
+            <Sparkles className="w-4 h-4 text-[#C6A56B]" />
             Ask AI Helper
           </Link>
         </div>
       </div>
 
-      {/* KPI Cards */}
+      {/* Clickable KPI Cards */}
       <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
         {kpis.map((k) => {
           const Icon = k.icon;
           return (
-            <div
+            <Link
               key={k.label}
-              className="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm"
+              to={k.to}
+              className={`group bg-white rounded-[12px] border border-[#E5E1D8] border-t-2 ${k.accent} p-4 shadow-xs hover:shadow-md hover:border-[#C6A56B] transition-all block`}
             >
               <div className="flex items-center justify-between">
-                <span className="text-xs font-medium text-slate-500">{k.label}</span>
-                <div className={`p-2 rounded-xl ${k.color}`}>
+                <span className="text-[11px] font-semibold uppercase tracking-[0.08em] text-[#697586]">
+                  {k.label}
+                </span>
+                <div className={`p-2 rounded-[8px] ${k.iconBg}`}>
                   <Icon className="w-4 h-4" />
                 </div>
               </div>
-              <div className="mt-2 text-2xl font-bold text-slate-900">{k.value}</div>
-              {k.sub && <div className="text-xs text-slate-500 mt-0.5">{k.sub}</div>}
-            </div>
+              <div className="mt-2.5 text-2xl font-bold text-[#17263B] tabular-nums">
+                {k.value}
+              </div>
+              <div className="mt-1.5 flex items-center justify-between text-[11px] text-[#697586] group-hover:text-[#17263B]">
+                <span>{k.sub || k.hint}</span>
+                <ArrowUpRight className="w-3.5 h-3.5 text-[#C6A56B] opacity-70 group-hover:opacity-100" />
+              </div>
+            </Link>
           );
         })}
       </div>
 
       {/* Charts */}
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900 mb-4">
-            Stock Value by Category ($)
-          </h2>
+        <div className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-heading text-lg font-bold text-[#17263B]">
+              Stock Value by Category ({currency.code})
+            </h2>
+            <span className="text-xs text-[#697586]">Click bar to filter</span>
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <BarChart data={data.stockByCategory}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="category" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
-                <Bar dataKey="value" fill="#2563eb" radius={[6, 6, 0, 0]} />
+              <BarChart data={categoryChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5E1D8" />
+                <XAxis dataKey="category" tick={{ fontSize: 12, fill: '#697586' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#697586' }} />
+                <Tooltip
+                  formatter={(value: number) => [`${currency.symbol}${value.toLocaleString()}`, 'Value']}
+                  contentStyle={{ borderRadius: '10px', borderColor: '#E5E1D8' }}
+                />
+                <Bar
+                  dataKey="displayValue"
+                  fill="#17263B"
+                  radius={[6, 6, 0, 0]}
+                  className="cursor-pointer"
+                  onClick={(entry) => {
+                    if (entry?.categoryId) {
+                      navigate(`/products?categoryId=${entry.categoryId}`);
+                    }
+                  }}
+                />
               </BarChart>
             </ResponsiveContainer>
           </div>
         </div>
 
-        <div className="bg-white rounded-2xl border border-slate-200 p-5 shadow-sm">
-          <h2 className="text-base font-semibold text-slate-900 mb-4">
-            7-Day Sales Trend ($)
-          </h2>
+        <div className="bg-white rounded-[12px] border border-[#E5E1D8] p-5 shadow-xs">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="font-heading text-lg font-bold text-[#17263B]">
+              7-Day Sales Trend ({currency.code})
+            </h2>
+            {canRecordSale && (
+              <Link to="/sales" className="text-xs font-semibold text-[#4776A8] hover:underline">
+                View sales
+              </Link>
+            )}
+          </div>
           <div className="h-64">
             <ResponsiveContainer width="100%" height="100%">
-              <AreaChart data={data.salesTrend}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
-                <XAxis dataKey="date" tick={{ fontSize: 12 }} />
-                <YAxis tick={{ fontSize: 12 }} />
-                <Tooltip />
+              <AreaChart data={salesChartData}>
+                <CartesianGrid strokeDasharray="3 3" stroke="#E5E1D8" />
+                <XAxis dataKey="date" tick={{ fontSize: 12, fill: '#697586' }} />
+                <YAxis tick={{ fontSize: 12, fill: '#697586' }} />
+                <Tooltip
+                  formatter={(value: number) => [`${currency.symbol}${value.toLocaleString()}`, 'Sales']}
+                  contentStyle={{ borderRadius: '10px', borderColor: '#E5E1D8' }}
+                />
                 <Area
                   type="monotone"
-                  dataKey="total"
-                  stroke="#4f46e5"
-                  fill="#e0e7ff"
-                  strokeWidth={2}
+                  dataKey="displayTotal"
+                  stroke="#C6A56B"
+                  fill="#C6A56B"
+                  fillOpacity={0.22}
+                  strokeWidth={2.5}
                 />
               </AreaChart>
             </ResponsiveContainer>
@@ -208,21 +280,26 @@ export function DashboardPage() {
       </div>
 
       {/* Recent Stock Movements */}
-      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-        <div className="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
-          <h2 className="text-base font-semibold text-slate-900">Recent Stock Movements</h2>
-          {hasRole('ADMIN', 'STOREKEEPER', 'PURCHASE_STAFF') && (
-            <Link to="/movements" className="text-sm font-medium text-blue-600 hover:underline">
-              View all
+      <div className="bg-white rounded-[12px] border border-[#E5E1D8] shadow-xs overflow-hidden">
+        <div className="px-5 py-4 border-b border-[#E5E1D8] flex items-center justify-between bg-[#FAF8F2]">
+          <div>
+            <h2 className="font-heading text-lg font-bold text-[#17263B]">
+              Recent Stock Movements
+            </h2>
+            <p className="text-xs text-[#697586]">Click any product row to view its individual trend graph</p>
+          </div>
+          {canViewReports && (
+            <Link to="/movements" className="text-xs font-semibold text-[#17263B] hover:text-[#C6A56B]">
+              View full ledger →
             </Link>
           )}
         </div>
         {data.recentMovements.length === 0 ? (
-          <div className="p-8 text-center text-sm text-slate-500">No stock movements yet.</div>
+          <div className="p-8 text-center text-sm text-[#697586]">No stock movements yet.</div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
-              <thead className="bg-slate-50 text-slate-600 text-xs uppercase">
+              <thead className="bg-[#FAF8F2] text-[#697586] text-[11px] uppercase tracking-wider border-b border-[#E5E1D8]">
                 <tr>
                   <th className="px-5 py-3">Product</th>
                   <th className="px-5 py-3">Type</th>
@@ -232,26 +309,30 @@ export function DashboardPage() {
                   <th className="px-5 py-3">User</th>
                 </tr>
               </thead>
-              <tbody className="divide-y divide-slate-100">
+              <tbody className="divide-y divide-[#E5E1D8]">
                 {data.recentMovements.map((m) => (
-                  <tr key={m.id} className="hover:bg-slate-50/70">
-                    <td className="px-5 py-3 font-medium text-slate-900">
+                  <tr
+                    key={m.id}
+                    onClick={() => navigate(`/products/${m.product.id}`)}
+                    className="hover:bg-[#FAF8F2] cursor-pointer transition-colors"
+                  >
+                    <td className="px-5 py-3 font-medium text-[#17263B]">
                       {m.product.name}{' '}
-                      <span className="text-xs text-slate-500">({m.product.sku})</span>
+                      <span className="text-xs text-[#697586]">({m.product.sku})</span>
                     </td>
                     <td className="px-5 py-3">
                       <StatusBadge status={m.type} />
                     </td>
                     <td
-                      className={`px-5 py-3 font-semibold ${
-                        m.quantity >= 0 ? 'text-emerald-600' : 'text-rose-600'
+                      className={`px-5 py-3 font-semibold tabular-nums ${
+                        m.quantity >= 0 ? 'text-[#23866B]' : 'text-[#D9534F]'
                       }`}
                     >
                       {m.quantity > 0 ? `+${m.quantity}` : m.quantity} {m.product.unit.abbreviation}
                     </td>
-                    <td className="px-5 py-3 text-slate-700">{m.balanceAfter}</td>
-                    <td className="px-5 py-3 text-slate-600 max-w-xs truncate">{m.reason}</td>
-                    <td className="px-5 py-3 text-slate-600">{m.user.name}</td>
+                    <td className="px-5 py-3 text-[#17263B] tabular-nums">{m.balanceAfter}</td>
+                    <td className="px-5 py-3 text-[#697586] max-w-xs truncate">{m.reason}</td>
+                    <td className="px-5 py-3 text-[#697586]">{m.user.name}</td>
                   </tr>
                 ))}
               </tbody>

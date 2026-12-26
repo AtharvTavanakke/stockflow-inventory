@@ -4,25 +4,25 @@ export function StatusBadge({
   status: string;
 }) {
   const map: Record<string, string> = {
-    OK: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    LOW_STOCK: 'bg-amber-50 text-amber-700 border-amber-200',
-    LOW: 'bg-amber-50 text-amber-700 border-amber-200',
-    OUT_OF_STOCK: 'bg-rose-50 text-rose-700 border-rose-200',
-    OUT: 'bg-rose-50 text-rose-700 border-rose-200',
-    RECEIVED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    COMPLETED: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-    PENDING: 'bg-amber-50 text-amber-700 border-amber-200',
-    INACTIVE: 'bg-slate-100 text-slate-600 border-slate-200',
-    PURCHASE: 'bg-blue-50 text-blue-700 border-blue-200',
-    SALE: 'bg-indigo-50 text-indigo-700 border-indigo-200',
-    OPENING: 'bg-slate-100 text-slate-700 border-slate-200',
-    RETURN: 'bg-purple-50 text-purple-700 border-purple-200',
-    ADJUSTMENT: 'bg-amber-50 text-amber-700 border-amber-200',
+    OK: 'bg-[#23866B]/10 text-[#23866B] border-[#23866B]/25',
+    LOW_STOCK: 'bg-[#D99A35]/12 text-[#A87219] border-[#D99A35]/30',
+    LOW: 'bg-[#D99A35]/12 text-[#A87219] border-[#D99A35]/30',
+    OUT_OF_STOCK: 'bg-[#D9534F]/12 text-[#B83B37] border-[#D9534F]/30',
+    OUT: 'bg-[#D9534F]/12 text-[#B83B37] border-[#D9534F]/30',
+    RECEIVED: 'bg-[#23866B]/10 text-[#23866B] border-[#23866B]/25',
+    COMPLETED: 'bg-[#23866B]/10 text-[#23866B] border-[#23866B]/25',
+    PENDING: 'bg-[#D99A35]/12 text-[#A87219] border-[#D99A35]/30',
+    INACTIVE: 'bg-[#EEEAE0] text-[#697586] border-[#E5E1D8]',
+    PURCHASE: 'bg-[#4776A8]/12 text-[#335C87] border-[#4776A8]/25',
+    SALE: 'bg-[#17263B]/10 text-[#17263B] border-[#17263B]/20',
+    OPENING: 'bg-[#EEEAE0] text-[#17263B] border-[#E5E1D8]',
+    RETURN: 'bg-[#C6A56B]/15 text-[#8A6D38] border-[#C6A56B]/35',
+    ADJUSTMENT: 'bg-[#D99A35]/12 text-[#A87219] border-[#D99A35]/30',
   };
 
-  const cls = map[status] || 'bg-slate-100 text-slate-700 border-slate-200';
+  const cls = map[status] || 'bg-[#EEEAE0] text-[#697586] border-[#E5E1D8]';
   return (
-    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-semibold border ${cls}`}>
+    <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold tracking-wide uppercase border ${cls}`}>
       {status.replace(/_/g, ' ')}
     </span>
   );

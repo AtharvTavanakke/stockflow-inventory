@@ -1,7 +1,9 @@
 import { useEffect, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { Download, FileText, ShieldCheck } from 'lucide-react';
 import { apiFetch } from '../lib/api';
 import { exportToCsv, exportToPdf } from '../lib/export';
+import { useCurrency } from '../lib/currency';
 import { useToast } from '../components/Toast';
 import { StatusBadge } from '../components/StatusBadge';
 
@@ -37,6 +39,8 @@ interface Category {
 
 export function ReportsPage() {
   const { showToast } = useToast();
+  const { formatMoney, convertAmount, currency } = useCurrency();
+  const navigate = useNavigate();
   const [rows, setRows] = useState<ReportRow[]>([]);
   const [summary, setSummary] = useState<ReportSummary | null>(null);
   const [categories, setCategories] = useState<Category[]>([]);
@@ -80,8 +84,8 @@ export function ReportsPage() {
       'Current Stock',
       'Ledger Balance',
       'Reconciled',
-      'Unit Price ($)',
-      'Stock Value ($)',
+      `Unit Price (${currency.code})`,
+      `Stock Value (${currency.code})`,
       'Status',
     ];
     const data = rows.map((r) => [
@@ -92,8 +96,8 @@ export function ReportsPage() {
       r.currentStock,
       r.ledgerBalance,
       r.reconciled ? 'Yes' : 'No',
-      r.unitPrice.toFixed(2),
-      r.stockValue.toFixed(2),
+      convertAmount(r.unitPrice).toFixed(2),
+      convertAmount(r.stockValue).toFixed(2),
       r.status,
     ]);
     exportToCsv(`stockflow-inventory-${new Date().toISOString().slice(0, 10)}.csv`, headers, data);
@@ -108,14 +112,14 @@ export function ReportsPage() {
       r.category,
       `${r.currentStock} ${r.unit}`,
       r.ledgerBalance,
-      `$${r.unitPrice.toFixed(2)}`,
-      `$${r.stockValue.toFixed(2)}`,
+      formatMoney(r.unitPrice),
+      formatMoney(r.stockValue),
       r.status,
     ]);
     exportToPdf(
       `stockflow-inventory-${new Date().toISOString().slice(0, 10)}.pdf`,
       'StockFlow Inventory Valuation & Reconciliation Report',
-      `Generated ${new Date().toLocaleString()} | Total Value: $${summary?.totalStockValue.toFixed(2) || '0.00'}`,
+      `Generated ${new Date().toLocaleString()} | Total Value: ${formatMoney(summary?.totalStockValue || 0)}`,
       headers,
       data
     );
@@ -162,9 +166,9 @@ export function ReportsPage() {
             <div className="text-2xl font-bold text-slate-900 mt-1">{summary.totalUnits}</div>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-slate-200">
-            <div className="text-xs text-slate-500">Retail Stock Value</div>
-            <div className="text-2xl font-bold text-emerald-700 mt-1">
-              ${summary.totalStockValue.toFixed(2)}
+            <div className="text-xs text-[#697586]">Retail Stock Value</div>
+            <div className="text-2xl font-bold text-[#23866B] mt-1 tabular-nums">
+              {formatMoney(summary.totalStockValue)}
             </div>
           </div>
           <div className="bg-white p-4 rounded-2xl border border-slate-200">
@@ -220,18 +224,22 @@ export function ReportsPage() {
               </thead>
               <tbody className="divide-y divide-slate-100">
                 {rows.map((r) => (
-                  <tr key={r.id} className="hover:bg-slate-50/70">
-                    <td className="px-4 py-3 font-mono text-xs font-semibold">{r.sku}</td>
-                    <td className="px-4 py-3 font-medium text-slate-900">{r.name}</td>
-                    <td className="px-4 py-3 text-slate-600">{r.category}</td>
-                    <td className="px-4 py-3 font-semibold">
+                  <tr
+                    key={r.id}
+                    onClick={() => navigate(`/products/${r.id}`)}
+                    className="hover:bg-[#FAF8F2] cursor-pointer transition-colors"
+                  >
+                    <td className="px-4 py-3 font-mono text-xs font-semibold text-[#17263B]">{r.sku}</td>
+                    <td className="px-4 py-3 font-medium text-[#17263B]">{r.name}</td>
+                    <td className="px-4 py-3 text-[#697586]">{r.category}</td>
+                    <td className="px-4 py-3 font-semibold tabular-nums">
                       {r.currentStock} {r.unit}
                     </td>
-                    <td className="px-4 py-3 text-slate-600">
+                    <td className="px-4 py-3 text-[#697586] tabular-nums">
                       {r.ledgerBalance} {r.reconciled ? '✓' : '⚠'}
                     </td>
-                    <td className="px-4 py-3">${r.unitPrice.toFixed(2)}</td>
-                    <td className="px-4 py-3 font-semibold">${r.stockValue.toFixed(2)}</td>
+                    <td className="px-4 py-3 tabular-nums">{formatMoney(r.unitPrice)}</td>
+                    <td className="px-4 py-3 font-semibold tabular-nums">{formatMoney(r.stockValue)}</td>
                     <td className="px-4 py-3">
                       <StatusBadge status={r.status} />
                     </td>

@@ -46,6 +46,54 @@ productsRouter.get('/', async (req, res, next) => {
   }
 });
 
+productsRouter.get('/:id/analytics', async (req, res, next) => {
+  try {
+    const product = await prisma.product.findUnique({
+      where: { id: String(req.params.id) },
+      include: { category: true, unit: true },
+    });
+    if (!product) throw new AppError(404, 'Product not found');
+
+    const movements = await prisma.stockMovement.findMany({
+      where: { productId: product.id },
+      include: { user: { select: { name: true, role: true } } },
+      orderBy: { createdAt: 'asc' },
+    });
+
+    const stockTrend = movements.map((m) => ({
+      date: m.createdAt.toISOString().slice(0, 10),
+      label: new Date(m.createdAt).toLocaleDateString('en-US', {
+        month: 'short',
+        day: 'numeric',
+      }),
+      balance: m.balanceAfter,
+      change: m.quantity,
+      type: m.type,
+    }));
+
+    const totalSold = movements
+      .filter((m) => m.type === 'SALE')
+      .reduce((sum, m) => sum + Math.abs(m.quantity), 0);
+    const totalPurchased = movements
+      .filter((m) => m.type === 'PURCHASE')
+      .reduce((sum, m) => sum + m.quantity, 0);
+
+    res.json({
+      product,
+      stats: {
+        totalSold,
+        totalPurchased,
+        stockValue: Number((product.currentStock * product.unitPrice).toFixed(2)),
+        movementCount: movements.length,
+      },
+      stockTrend,
+      movements: [...movements].reverse(),
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
 const createProductSchema = z.object({
   sku: z.string().min(2).max(40),
   barcode: z.string().max(60).optional().nullable(),

@@ -32,10 +32,10 @@ dashboardRouter.get('/', async (_req, res, next) => {
     const todaySalesTotal = todaySales.reduce((sum, s) => sum + s.totalAmount, 0);
 
     // Stock value by category
-    const categoryMap = new Map<string, { category: string; value: number; units: number }>();
+    const categoryMap = new Map<string, { categoryId: string; category: string; value: number; units: number }>();
     for (const p of products) {
       const key = p.category.name;
-      const existing = categoryMap.get(key) || { category: key, value: 0, units: 0 };
+      const existing = categoryMap.get(key) || { categoryId: p.categoryId, category: key, value: 0, units: 0 };
       existing.value += p.currentStock * p.unitPrice;
       existing.units += p.currentStock;
       categoryMap.set(key, existing);
